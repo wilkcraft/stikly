@@ -35,8 +35,8 @@ or from the [Releases](https://github.com/wilkcraft/stikly/releases) page.
 
 | Version   | Description                            |
 | --------- | -------------------------------------- |
-| Installer | `Stikly Setup 1.4.8.exe`               |
-| Portable  | `Stikly 1.4.8.exe` – no install needed |
+| Installer | `Stikly Setup 1.4.9.exe`               |
+| Portable  | `Stikly 1.4.9.exe` – no install needed |
 
 ## 🚀 Features
 
@@ -48,7 +48,7 @@ or from the [Releases](https://github.com/wilkcraft/stikly/releases) page.
 - **Auto-save on exit** – every note with text is saved automatically, named after its first line.
 - **Light / dark theme** – follows Windows or can be set manually.
 - **System tray** – create a note or close them all from the tray icon.
-- **Always starts on your notes** – Stikly opens the "My notes" panel on every launch; create a new note from there with one click.
+- **Flexible startup** – choose what opens when Stikly starts: the "My notes" panel (default), the notes you had open, or only the ones marked with 🚀. It can also start with Windows.
 - **Multi-monitor safe** – if a monitor is unplugged, notes that were on it are moved to your main screen automatically.
 - **Update notifications (optional)** – Stikly can check GitHub Releases for new versions. It asks on first run and nothing is installed automatically.
 
@@ -77,13 +77,13 @@ To back up your notes, just copy that folder.
 Stikly is an [Electron](https://www.electronjs.org/) app that also talks directly
 to the Windows API to move notes between desktop layers.
 
-| File                                 | Purpose                                                                                                       |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `main.js`                            | Electron main process: creates note windows, saves notes, tray icon, notes panel and display-change handling. |
-| `preload.js`                         | Safe bridge (`contextBridge`) between the UI and the main process.                                            |
-| `note.html` / `note.js` / `note.css` | The note interface: text area, format bar, color and position menus.                                          |
-| `library.html` / `.js` / `.css`      | The "My notes" panel. Previews are rebuilt through a strict HTML sanitizer.                                   |
-| `windows-window.ps1` + `.cs`         | Compiles C# at runtime and calls `SetParent` / `SetWindowPos` to change window layers.                        |
+| File                                 | Purpose                                                                                                         |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `main.js`                            | Electron main process: creates note windows, saves notes, tray icon, notes panel and display-change handling.   |
+| `preload.js`                         | Safe bridge (`contextBridge`) between the UI and the main process.                                              |
+| `note.html` / `note.js` / `note.css` | The note interface: text area, format bar, color and position menus.                                            |
+| `library.html` / `.js` / `.css`      | The "My notes" panel. Previews are rebuilt through a strict HTML sanitizer.                                     |
+| `windows-window.js`                  | Calls `SetParent` / `SetWindowPos` in `user32.dll` through [koffi](https://koffi.dev/) to change window layers. |
 
 ## 🛠️ Run from source
 
@@ -101,7 +101,7 @@ npm install
 npm start
 
 # Build the installer and portable version
-npm run build
+npm run dist
 ```
 
 ## 🤝 Contributing

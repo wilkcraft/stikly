@@ -669,6 +669,36 @@ const defReset = document.getElementById("defReset");
 
 defDots.forEach((b) => (b.style.background = b.dataset.color));
 
+const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+const bgColors = document.getElementById("bgColors");
+const bgModeLabel = document.getElementById("bgModeLabel");
+let bgSettings = null;
+
+function renderBackground() {
+  if (!bgSettings) return;
+  const mode = darkQuery.matches ? "dark" : "light";
+  const current = bgSettings[mode];
+
+  document.documentElement.style.setProperty("--bg", current);
+  bgModeLabel.textContent = `Colors for ${mode} mode`;
+
+  bgColors.replaceChildren(
+    ...bgSettings.presets[mode].map((color) => {
+      const b = el("button", "def-dot");
+      b.type = "button";
+      b.style.background = color;
+      b.title = color;
+      b.setAttribute("aria-pressed", String(color === current));
+      b.addEventListener("click", () =>
+        pushSettings({ [mode === "dark" ? "bgDark" : "bgLight"]: color }),
+      );
+      return b;
+    }),
+  );
+}
+
+darkQuery.addEventListener("change", renderBackground);
+
 function applySettingsUI(s) {
   setLogin.checked = s.openAtLogin;
   startupRadios.forEach((r) => (r.checked = r.value === s.startupMode));
@@ -685,6 +715,8 @@ function applySettingsUI(s) {
   );
   defSize.value = d.fontSize;
   defTextColor.value = d.textColor;
+  bgSettings = s.background;
+  renderBackground();
 }
 async function pushSettings(patch) {
   applySettingsUI(await window.libraryAPI.setSettings(patch));
@@ -874,4 +906,5 @@ defReset.addEventListener("click", () =>
   pushSettings({ noteDefaults: { reset: true } }),
 );
 
+window.libraryAPI.getSettings().then(applySettingsUI);
 refresh();

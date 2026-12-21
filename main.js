@@ -11,7 +11,8 @@ const {
   screen,
   globalShortcut,
 } = require("electron");
-const { execFile } = require("child_process");
+const windowApi =
+  process.platform === "win32" ? require("./windows-window") : null;
 const path = require("path");
 const fs = require("fs");
 
@@ -21,9 +22,6 @@ const pointerFile = path.join(notesDir, "last-saved.json");
 const settingsFile = path.join(notesDir, "settings.json");
 const noteWindows = new Map();
 let tray = null;
-const windowsApiScript = app.isPackaged
-  ? path.join(process.resourcesPath, "app.asar.unpacked", "windows-window.ps1")
-  : path.join(__dirname, "windows-window.ps1");
 
 function loadSettings() {
   try {
@@ -54,6 +52,18 @@ function saveSettings(patch) {
 const NOTE_DEFAULTS = { color: "#fff59d", fontSize: 14, textColor: "#000000" };
 const PRESET_COLORS = ["#fff59d", "#c8e6c9", "#f8bbd0", "#bbdefb"];
 const HEX6 = /^#[0-9a-f]{6}$/i;
+const BACKGROUNDS = {
+  light: ["#f4f4f2", "#efe8d6", "#e4eee2", "#e3ebf5", "#f5e6e8", "#ece6f5"],
+  dark: ["#24312c", "#1e1e22", "#1f2a3a", "#33262b", "#2d2640", "#33291f"],
+};
+
+function getBackground(mode) {
+  const saved = loadSettings()[mode === "dark" ? "bgDark" : "bgLight"];
+  return BACKGROUNDS[mode].includes(saved) ? saved : BACKGROUNDS[mode][0];
+}
+
+const currentBackground = () =>
+  getBackground(nativeTheme.shouldUseDarkColors ? "dark" : "light");
 
 function getNoteDefaults() {
   const s = loadSettings();
@@ -234,49 +244,14 @@ function openNoteFromFile(filePath) {
 
 function getWindowHandle(win) {
   const buffer = win.getNativeWindowHandle();
-  if (process.arch === "x64" || process.arch === "arm64") {
-    return buffer.readBigUInt64LE(0).toString();
-  }
-  return buffer.readUInt32LE(0).toString();
+  return process.arch === "ia32"
+    ? buffer.readUInt32LE(0)
+    : buffer.readBigUInt64LE(0);
 }
 
-function applyWindowsModeAsync(win, mode) {
-  return new Promise((resolve, reject) => {
-    if (process.platform !== "win32") return resolve();
-    if (win.isDestroyed()) return resolve();
-
-    const hwnd = getWindowHandle(win);
-    const proc = execFile(
-      "powershell.exe",
-      [
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-File",
-        windowsApiScript,
-        "-Hwnd",
-        hwnd,
-        "-Mode",
-        mode,
-      ],
-      (error, stdout, stderr) => {
-        if (stdout && stdout.trim()) console.log("[WindowApi]", stdout.trim());
-        if (error) {
-          console.error("Windows API error:", error.message);
-          if (stderr && stderr.trim()) console.error(stderr.trim());
-          reject(error);
-        } else {
-          resolve();
-        }
-      },
-    );
-
-    setTimeout(() => {
-      proc.kill();
-      reject(new Error("PowerShell script timeout"));
-    }, 5000);
-  });
+async function applyWindowsModeAsync(win, mode) {
+  if (!windowApi || win.isDestroyed()) return;
+  windowApi.setMode(getWindowHandle(win), mode);
 }
 
 function saveNoteToFile(win) {
@@ -360,8 +335,32 @@ function scheduleAutoSave(win) {
   );
 }
 
+let desktopTimer = null;
+
+function updateDesktopWatcher() {
+  const needed = [...noteWindows.values()].some(
+    (w) => !w.isDestroyed() && w.noteData?.zOrder === "desktop",
+  );
+  if (needed && !desktopTimer) {
+    desktopTimer = setInterval(() => {
+      for (const win of noteWindows.values()) {
+        if (win.isDestroyed() || win.noteData?.zOrder !== "desktop") continue;
+        if (!win.isVisible() || win.isMinimized()) {
+          win.restore();
+          win.blur();
+        }
+      }
+    }, 150);
+  } else if (!needed && desktopTimer) {
+    clearInterval(desktopTimer);
+    desktopTimer = null;
+  }
+}
+
 function applyZOrder(win, zOrder) {
   if (win.isDestroyed()) return;
+  updateDesktopWatcher();
+  win.webContents.send("apply-zorder", zOrder);
 
   switch (zOrder) {
     case "desktop":
@@ -590,6 +589,7 @@ function createNoteWindow(note, filePath) {
   });
   win.on("closed", () => {
     noteWindows.delete(note.id);
+    updateDesktopWatcher();
     persistOpenList();
     for (const [key, pWin] of pickerWindows) {
       if (pWin.pickerData?.noteId === note.id && !pWin.isDestroyed()) {
@@ -879,17 +879,10 @@ app.whenReady().then(() => {
   screen.on("display-removed", scheduleRescue);
   screen.on("display-metrics-changed", scheduleRescue);
 
-  setInterval(() => {
-    for (const win of noteWindows.values()) {
-      if (win.isDestroyed()) continue;
-      if (win.noteData?.zOrder === "desktop") {
-        if (!win.isVisible() || win.isMinimized()) {
-          win.restore();
-          win.blur();
-        }
-      }
-    }
-  }, 150);
+  nativeTheme.on("updated", () => {
+    if (libraryWindow && !libraryWindow.isDestroyed())
+      libraryWindow.setBackgroundColor(currentBackground());
+  });
 });
 
 app.on("will-quit", () => globalShortcut.unregisterAll());
@@ -1374,7 +1367,7 @@ function createLibraryWindow() {
     icon: path.join(__dirname, "build", "icon.png"),
     autoHideMenuBar: true,
     show: false,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? "#24312c" : "#efe8d6",
+    backgroundColor: currentBackground(),
     webPreferences: {
       preload: path.join(__dirname, "preload-library.js"),
       contextIsolation: true,
@@ -1664,6 +1657,11 @@ function getSettingsView() {
     shortcut: s.shortcut || DEFAULT_SHORTCUT,
     shortcutOk,
     noteDefaults: getNoteDefaults(),
+    background: {
+      presets: BACKGROUNDS,
+      light: getBackground("light"),
+      dark: getBackground("dark"),
+    },
   };
 }
 
@@ -1695,6 +1693,8 @@ ipcMain.handle("settings:set", (e, patch = {}) => {
       next.defaultTextColor = d.textColor.toLowerCase();
   }
 
+  if (BACKGROUNDS.light.includes(patch.bgLight)) next.bgLight = patch.bgLight;
+  if (BACKGROUNDS.dark.includes(patch.bgDark)) next.bgDark = patch.bgDark;
   if (Object.keys(next).length) saveSettings(next);
 
   if (typeof patch.openAtLogin === "boolean" && app.isPackaged) {

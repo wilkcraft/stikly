@@ -22,4 +22,6 @@ contextBridge.exposeInMainWorld("notesAPI", {
     ipcRenderer.on("apply-picked-size", (e, data) => cb(data)),
   onApplyOpacity: (cb) =>
     ipcRenderer.on("apply-opacity", (e, data) => cb(data)),
+  onApplyZOrder: (cb) =>
+    ipcRenderer.on("apply-zorder", (e, zOrder) => cb(zOrder)),
 });

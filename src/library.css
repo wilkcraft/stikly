@@ -2,8 +2,16 @@
   --bg: #24312c;
   --board-line: rgba(246, 241, 228, 0.05);
   --vignette: rgba(0, 0, 0, 0.35);
-  --topbar-a: rgba(27, 37, 33, 0.96);
-  --topbar-b: rgba(27, 37, 33, 0.86);
+  --topbar-a: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--bg) 75%, black) 96%,
+    transparent
+  );
+  --topbar-b: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--bg) 75%, black) 86%,
+    transparent
+  );
   --text: #f4efe0;
   --text-dim: #cdc6b2;
   --muted: #93a19a;
@@ -25,8 +33,8 @@
     --bg: #efe8d6;
     --board-line: rgba(44, 42, 34, 0.09);
     --vignette: rgba(120, 100, 60, 0.18);
-    --topbar-a: rgba(239, 232, 214, 0.97);
-    --topbar-b: rgba(239, 232, 214, 0.88);
+    --topbar-a: color-mix(in srgb, var(--bg) 97%, transparent);
+    --topbar-b: color-mix(in srgb, var(--bg) 88%, transparent);
     --text: #2c2a22;
     --text-dim: #5b5648;
     --muted: #7a7568;
@@ -1070,5 +1078,18 @@ mark.hit {
   #defReset {
     background: rgba(255, 255, 255, 0.18);
     color: var(--text);
+  }
+  #bgColors .def-dot {
+    border-color: rgba(255, 255, 255, 0.35);
+  }
+}
+
+.modal-card {
+  background: color-mix(in srgb, var(--bg) 45%, white);
+}
+
+@media (prefers-color-scheme: dark) {
+  .modal-card {
+    background: color-mix(in srgb, var(--bg) 92%, white);
   }
 }

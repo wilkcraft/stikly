@@ -110,3 +110,6 @@ body.dark-bg .picker-close {
 body.dark-bg .picker-size-row {
   color: #fff;
 }
+.note.on-desktop {
+  border-radius: 0;
+}

@@ -164,6 +164,12 @@ function applyNoteOpacity(o) {
 
 window.notesAPI.onApplyOpacity(({ opacity }) => applyNoteOpacity(opacity));
 
+function applyDesktopStyle(zOrder) {
+  noteEl.classList.toggle("on-desktop", zOrder === "desktop");
+}
+
+window.notesAPI.onApplyZOrder(applyDesktopStyle);
+
 function rgbStringToHex(rgbStr) {
   const match = rgbStr.match(/\d+/g);
   if (!match || match.length < 3) return "#000000";
@@ -191,6 +197,7 @@ window.notesAPI.onInit(
     textColor,
   }) => {
     noteId = id;
+    applyDesktopStyle(zOrder);
     baseTextColor = textColor || "#000000";
     content.style.fontSize = (fontSize || 14) + "px";
     content.style.color = baseTextColor;

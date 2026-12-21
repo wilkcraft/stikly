@@ -1,6 +1,6 @@
 {
   "name": "stikly",
-  "version": "1.4.8",
+  "version": "1.4.9",
   "description": "Sticky notes for the Windows 10/11 desktop",
   "main": "main.js",
   "author": "Wilkcraft",
@@ -29,8 +29,8 @@
     "compression": "normal",
     "asar": true,
     "asarUnpack": [
-      "windows-window.ps1",
-      "windows-window.cs"
+      "node_modules/koffi/**/*",
+      "node_modules/@koromix/**/*"
     ],
     "win": {
       "icon": "build/icon.ico",
@@ -50,18 +50,19 @@
     },
     "files": [
       "main.js",
+      "windows-window.js",
       "preload.js",
       "preload-picker.js",
       "preload-menu.js",
       "preload-library.js",
       "src/**/*",
-      "build/**/*",
-      "windows-window.ps1",
-      "windows-window.cs",
-      "!node_modules/**/*"
+      "build/**/*"
     ]
   },
   "allowScripts": {
     "electron@31.7.7": true
+  },
+  "dependencies": {
+    "koffi": "^3.5.1"
   }
 }
